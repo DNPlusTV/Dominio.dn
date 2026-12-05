@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Acortador DNPlus • Persistente + Multi-Servidor</title>
+  <title>Acortador DNPlus</title>
   <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
   <style>
     * { box-sizing: border-box; }
@@ -71,15 +71,6 @@
       gap: 8px;
       margin-top: 8px;
     }
-    .grid-3 {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 8px;
-      margin-top: 8px;
-    }
-    @media (max-width: 580px) {
-      .grid-3 { grid-template-columns: 1fr; }
-    }
     input, select, button {
       font-family: inherit;
       border-radius: 11px;
@@ -93,19 +84,12 @@
       background: #060a14;
       color: #ffffff;
     }
-    input:focus, select:focus {
-      outline: none;
-      border-color: #38bdf8;
-      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
-    }
     button {
       cursor: pointer;
       font-weight: 700;
       color: #ffffff;
       background: #1e293b;
-      transition: transform 0.12s ease;
     }
-    button:active { transform: scale(0.97); }
     .btn-sky { background: linear-gradient(135deg, #0284c7, #2563eb); border: none; }
     .btn-green { background: linear-gradient(135deg, #16a34a, #0d9488); border: none; }
     .btn-purple { background: linear-gradient(135deg, #7c3aed, #db2777); border: none; }
@@ -121,7 +105,6 @@
       color: #7dd3fc;
       overflow-x: auto;
       white-space: nowrap;
-      -webkit-overflow-scrolling: touch;
     }
     .saved-strip {
       display: none;
@@ -129,7 +112,6 @@
       gap: 6px;
       overflow-x: auto;
       padding-bottom: 4px;
-      -webkit-overflow-scrolling: touch;
     }
     .saved-strip.has-saved { display: flex; }
     .saved-chip {
@@ -148,9 +130,8 @@
       margin-top: 10px;
       border-radius: 14px;
       overflow: hidden;
-      background: radial-gradient(circle at center, #111c38 0%, #04070f 100%);
+      background: #04070f;
       border: 1px solid rgba(56, 189, 248, 0.35);
-      box-shadow: 0 0 24px rgba(14, 165, 233, 0.22);
     }
     .player-shell video,
     .player-shell iframe {
@@ -159,7 +140,6 @@
       object-fit: contain;
       display: block;
       border: none;
-      background: transparent;
     }
     .player-overlay {
       position: absolute;
@@ -174,9 +154,8 @@
       text-align: center;
       padding: 16px;
       pointer-events: none;
-      transition: opacity 0.25s ease;
     }
-    .player-overlay.hidden { opacity: 0; }
+    .player-overlay.hidden { display: none; }
     .overlay-badge {
       padding: 5px 12px;
       border-radius: 999px;
@@ -193,7 +172,6 @@
       color: #cbd5e1;
       overflow-x: auto;
       white-space: nowrap;
-      -webkit-overflow-scrolling: touch;
     }
     .results {
       display: none;
@@ -226,7 +204,6 @@
       color: #f8fafc;
       overflow-x: auto;
       white-space: nowrap;
-      -webkit-overflow-scrolling: touch;
       flex: 1;
     }
     .srv-count {
@@ -237,7 +214,6 @@
       font-weight: 800;
       background: rgba(129, 140, 248, 0.2);
       color: #c7d2fe;
-      border: 1px solid rgba(129, 140, 248, 0.38);
     }
     .servers-box {
       display: none;
@@ -254,7 +230,6 @@
       padding: 9px;
       border-radius: 10px;
       background: #0b1122;
-      border: 1px solid rgba(255, 255, 255, 0.06);
     }
     .srv-top {
       display: flex;
@@ -264,7 +239,6 @@
     }
     .srv-label { font-size: 0.78rem; font-weight: 700; color: #e2e8f0; }
     .badge-state {
-      flex-shrink: 0;
       padding: 3px 9px;
       border-radius: 999px;
       font-size: 0.69rem;
@@ -272,40 +246,22 @@
       background: rgba(148, 163, 184, 0.16);
       color: #cbd5e1;
     }
-    .badge-state.ok {
-      background: rgba(34, 197, 94, 0.2);
-      color: #4ade80;
-      border: 1px solid rgba(34, 197, 94, 0.4);
-    }
-    .badge-state.fail {
-      background: rgba(239, 68, 68, 0.2);
-      color: #f87171;
-      border: 1px solid rgba(239, 68, 68, 0.4);
-    }
-    .badge-state.checking {
-      background: rgba(250, 204, 21, 0.18);
-      color: #fde047;
-    }
+    .badge-state.ok { background: rgba(34, 197, 94, 0.2); color: #4ade80; }
+    .badge-state.fail { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+    .badge-state.checking { background: rgba(250, 204, 21, 0.18); color: #fde047; }
     .srv-url {
       font-family: monospace;
       font-size: 0.74rem;
       color: #7dd3fc;
       overflow-x: auto;
       white-space: nowrap;
-      -webkit-overflow-scrolling: touch;
-      padding-bottom: 2px;
     }
-    .srv-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
+    .srv-actions { display: flex; flex-wrap: wrap; gap: 6px; }
     .srv-actions button { padding: 6px 10px; font-size: 0.76rem; }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <!-- 1. ACORTADOR PERSISTENTE -->
     <div class="card">
       <div class="top-row">
         <h1>Acortador <span>DNPlus</span></h1>
@@ -313,32 +269,31 @@
       </div>
 
       <div class="row">
-        <input type="text" id="targetUrlInput" placeholder="Pega URL (.m3u8, stream directo o enlace de YouTube)" oninput="handleDraftChange()" />
-      </div>
-
-      <div class="grid-3">
-        <input type="text" id="userInput" placeholder="Usuario / Canal (ej: TLNOVELAS)" value="TLNOVELAS" oninput="handleDraftChange()" />
-        <input type="text" id="passInput" maxlength="6" placeholder="Clave 6 letras/números" value="DNP202" oninput="handleDraftChange()" />
-        <input type="text" id="codeInput" placeholder="Número corto (ej: 1)" value="1" oninput="loadChannelByNumberOrDraft()" />
+        <input type="text" id="targetUrlInput" placeholder="Pega URL (.m3u8, stream directo o enlace de YouTube)" />
       </div>
 
       <div class="row">
-        <select id="formatSelect" onchange="handleDraftChange()">
+        <input type="text" id="userInput" placeholder="Usuario / Canal" value="TLNOVELAS" />
+        <input type="text" id="passInput" maxlength="6" placeholder="Clave 6" value="DNP202" />
+        <input type="text" id="codeInput" placeholder="Número" value="1" />
+      </div>
+
+      <div class="row">
+        <select id="formatSelect">
           <option value="num">Numérico (/1)</option>
           <option value="m3u8">Nativo / Externo (/1.m3u8)</option>
         </select>
-        <button type="button" class="btn-amber" onclick="rotatePasswordKeepChannelAndNumber()">Rotar Solo Clave</button>
-        <button type="button" class="btn-sky" onclick="createShortLink()">Acortar</button>
-        <button type="button" onclick="copyShortLink()">Copiar Corto</button>
-        <button type="button" onclick="copyOriginalLink()">Copiar Original</button>
-        <button type="button" onclick="copyBothLinks()">Copiar Ambos</button>
+        <button type="button" class="btn-amber" id="btnRotatePass">Rotar Solo Clave</button>
+        <button type="button" class="btn-sky" id="btnShorten">Acortar</button>
+        <button type="button" id="btnCopyShort">Copiar Corto</button>
+        <button type="button" id="btnCopyOrig">Copiar Original</button>
+        <button type="button" id="btnCopyBoth">Copiar Ambos</button>
       </div>
 
       <div class="short-out" id="shortResult">http://dnplustv.nd/TLNOVELAS/DNP202/1</div>
       <div class="saved-strip" id="savedStrip"></div>
     </div>
 
-    <!-- 2. REPRODUCTOR NATIVO / HLS + BUSCADOR ABAJO -->
     <div class="card">
       <div class="top-row">
         <strong>Probador de Señal y Buscador</strong>
@@ -346,8 +301,8 @@
       </div>
 
       <div class="row">
-        <button type="button" class="btn-green" onclick="playCurrentTarget()">▶ Probar URL / Corto / YT</button>
-        <button type="button" onclick="stopPlayer()">■ Detener</button>
+        <button type="button" class="btn-green" id="btnPlayTarget">▶ Probar URL / Corto / YT</button>
+        <button type="button" id="btnStopPlayer">■ Detener</button>
       </div>
 
       <div class="player-shell">
@@ -363,15 +318,15 @@
       <div class="msg" id="playerInfo">Canal / Enlace: Ninguno</div>
 
       <div class="row" style="margin-top: 12px;">
-        <input type="text" id="searchQuery" placeholder="Buscar canal, Violetta, novelas argentina, series o servidor" onkeydown="if(event.key==='Enter') { event.preventDefault(); loadAndSearchChannels(); }" />
-        <button type="button" class="btn-sky" onclick="loadAndSearchChannels()">Buscar</button>
-        <button type="button" class="btn-purple" onclick="quickSearchNovelasAr()">🇦🇷 Novelas AR / Violetta</button>
-        <button type="button" class="btn-amber" onclick="quickSearchTlNovelas()">🇲🇽 TL Novelas</button>
+        <input type="text" id="searchQuery" placeholder="Buscar canal, Violetta, novelas argentina, series o servidor" />
+        <button type="button" class="btn-sky" id="btnSearch">Buscar</button>
+        <button type="button" class="btn-purple" id="btnNovelasAr">🇦🇷 Novelas AR / Violetta</button>
+        <button type="button" class="btn-amber" id="btnTlNovelas">🇲🇽 TL Novelas</button>
       </div>
 
       <div class="row" id="batchVerifyRow" style="display: none;">
-        <button type="button" class="btn-green" onclick="verifyVisibleServers()">⚡ Verificar si funcionan</button>
-        <button type="button" onclick="clearCachedCatalog()">Actualizar lista (caché)</button>
+        <button type="button" class="btn-green" id="btnVerifyAll">⚡ Verificar si funcionan</button>
+        <button type="button" id="btnClearCache">Actualizar lista (caché)</button>
       </div>
 
       <div class="results" id="resultsList"></div>
@@ -393,6 +348,18 @@
     let hls = null;
     let cachedGroupedChannels = null;
     let flatServerList = [];
+
+    function setShortStatus(txt) {
+      const el = document.getElementById('shortStatus');
+      if (el) el.textContent = txt;
+    }
+
+    function setPlayerPill(text, mode) {
+      const pill = document.getElementById('playerStatus');
+      if (!pill) return;
+      pill.textContent = text;
+      pill.className = 'pill' + (mode ? ' ' + mode : '');
+    }
 
     function sanitizeUserFromChannel(name) {
       const clean = (name || 'CANAL')
@@ -420,7 +387,7 @@
       const p = encodeURIComponent((rawPass || randomPass6()).slice(0, 6));
       const num = encodeURIComponent(((code || '1').trim().match(/\d+/) || ['1'])[0]);
       const suffix = format === 'm3u8' ? '.m3u8' : '';
-      return `${BASE_ND}/${u}/${p}/${num}${suffix}`;
+      return BASE_ND + '/' + u + '/' + p + '/' + num + suffix;
     }
 
     function saveDraftState() {
@@ -474,7 +441,7 @@
             if (entry.pass) document.getElementById('passInput').value = entry.pass;
             if (entry.url) document.getElementById('targetUrlInput').value = entry.url;
             if (entry.format) document.getElementById('formatSelect').value = entry.format;
-            document.getElementById('shortStatus').textContent = `CANAL /${num}`;
+            setShortStatus('CANAL /' + num);
           }
         } catch (_) {}
       }
@@ -488,22 +455,22 @@
       try {
         map = JSON.parse(localStorage.getItem(SHORT_MAP_KEY) || '{}');
       } catch (_) {}
-      const keys = Object.keys(map).sort((a, b) => Number(a) - Number(b));
+      const keys = Object.keys(map).sort(function (a, b) { return Number(a) - Number(b); });
       if (!keys.length) {
         strip.classList.remove('has-saved');
         return;
       }
       strip.classList.add('has-saved');
-      keys.forEach((num) => {
+      keys.forEach(function (num) {
         const entry = map[num];
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'saved-chip';
-        btn.textContent = `/${num} • ${entry.user || 'CANAL'} (${entry.pass || '******'})`;
-        btn.onclick = () => {
+        btn.textContent = '/' + num + ' • ' + (entry.user || 'CANAL') + ' (' + (entry.pass || '******') + ')';
+        btn.addEventListener('click', function () {
           document.getElementById('codeInput').value = num;
           loadChannelByNumberOrDraft();
-        };
+        });
         strip.appendChild(btn);
       });
     }
@@ -551,13 +518,13 @@
 
       saveDraftState();
       renderSavedChannelsStrip();
-      document.getElementById('shortStatus').textContent = `CLAVE NUEVA /${num}`;
+      setShortStatus('CLAVE NUEVA /' + num);
     }
 
     function copyTextSafe(text, statusLabel) {
       if (!text) return;
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).catch(() => {});
+        navigator.clipboard.writeText(text).catch(function () {});
       } else {
         const tmp = document.createElement('textarea');
         tmp.value = text;
@@ -566,7 +533,7 @@
         try { document.execCommand('copy'); } catch (_) {}
         tmp.remove();
       }
-      document.getElementById('shortStatus').textContent = statusLabel;
+      setShortStatus(statusLabel);
     }
 
     function extractYouTubeId(url) {
@@ -577,7 +544,7 @@
     function createShortLink(channelNameOverride) {
       const target = document.getElementById('targetUrlInput').value.trim();
       if (!target) {
-        document.getElementById('shortStatus').textContent = 'FALTA URL';
+        setShortStatus('FALTA URL');
         return;
       }
 
@@ -617,27 +584,7 @@
       document.getElementById('shortResult').textContent = shortUrl;
       saveDraftState();
       renderSavedChannelsStrip();
-      document.getElementById('shortStatus').textContent = ytId ? `YT EN /${num}` : `GUARDADO /${num}`;
-    }
-
-    function copyShortLink() {
-      copyTextSafe(document.getElementById('shortResult').textContent.trim(), 'CORTO COPIADO');
-    }
-
-    function copyOriginalLink() {
-      const orig = document.getElementById('targetUrlInput').value.trim();
-      if (!orig) {
-        document.getElementById('shortStatus').textContent = 'SIN ORIGINAL';
-        return;
-      }
-      copyTextSafe(orig, 'ORIGINAL COPIADO');
-    }
-
-    function copyBothLinks() {
-      const orig = document.getElementById('targetUrlInput').value.trim();
-      const shortUrl = document.getElementById('shortResult').textContent.trim();
-      if (!orig && !shortUrl) return;
-      copyTextSafe(`Original: ${orig}\nCorto: ${shortUrl}`, 'AMBOS COPIADOS');
+      setShortStatus(ytId ? 'YT EN /' + num : 'GUARDADO /' + num);
     }
 
     async function resolveShortEntry(rawUrl) {
@@ -674,12 +621,6 @@
       else ov.classList.add('hidden');
     }
 
-    function setPlayerPill(text, mode) {
-      const pill = document.getElementById('playerStatus');
-      pill.textContent = text;
-      pill.className = 'pill' + (mode ? ' ' + mode : '');
-    }
-
     function stopPlayer() {
       const video = document.getElementById('videoPlayer');
       const ytFrame = document.getElementById('ytFrame');
@@ -701,7 +642,7 @@
 
     function setBadgeState(badgeEl, cls, text) {
       if (!badgeEl) return;
-      badgeEl.className = `badge-state ${cls}`;
+      badgeEl.className = 'badge-state ' + cls;
       badgeEl.textContent = text;
     }
 
@@ -710,7 +651,7 @@
       const ytFrame = document.getElementById('ytFrame');
       stopPlayer();
 
-      document.getElementById('playerInfo').textContent = `Probando: ${labelText || url}`;
+      document.getElementById('playerInfo').textContent = 'Probando: ' + (labelText || url);
       setPlayerPill('CONECTANDO...', '');
       setOverlay(true, 'Conectando señal...', labelText || 'Verificando reproducción');
       setBadgeState(badgeEl, 'checking', 'PROBANDO...');
@@ -721,7 +662,7 @@
       if (resolved.ytId) {
         video.style.display = 'none';
         ytFrame.style.display = 'block';
-        ytFrame.src = `https://www.youtube.com/embed/${encodeURIComponent(resolved.ytId)}?autoplay=1&playsinline=1`;
+        ytFrame.src = 'https://www.youtube.com/embed/' + encodeURIComponent(resolved.ytId) + '?autoplay=1&playsinline=1';
         setPlayerPill('● YOUTUBE LISTO', 'live');
         setOverlay(false);
         setBadgeState(badgeEl, 'ok', '● FUNCIONA (YT)');
@@ -741,13 +682,13 @@
         hls = new window.Hls({ manifestLoadingTimeOut: 9000, levelLoadingTimeOut: 9000 });
         hls.loadSource(finalUrl);
         hls.attachMedia(video);
-        hls.on(window.Hls.Events.MANIFEST_PARSED, () => {
+        hls.on(window.Hls.Events.MANIFEST_PARSED, function () {
           setPlayerPill('● EN VIVO', 'live');
           setOverlay(false);
           setBadgeState(badgeEl, 'ok', '● FUNCIONA');
-          video.play().catch(() => {});
+          video.play().catch(function () {});
         });
-        hls.on(window.Hls.Events.ERROR, (_, data) => {
+        hls.on(window.Hls.Events.ERROR, function (_, data) {
           if (data && data.fatal) {
             if (data.type === window.Hls.ErrorTypes.NETWORK_ERROR) {
               setPlayerPill('NO RESPONDE', 'err');
@@ -767,12 +708,12 @@
       } else {
         video.src = finalUrl;
         video.play()
-          .then(() => {
+          .then(function () {
             setPlayerPill('● EN VIVO', 'live');
             setOverlay(false);
             setBadgeState(badgeEl, 'ok', '● FUNCIONA');
           })
-          .catch(() => {
+          .catch(function () {
             setPlayerPill('NO RESPONDE', 'err');
             setOverlay(true, 'No disponible en navegador', 'El enlace no pudo reproducirse');
             setBadgeState(badgeEl, 'fail', '● NO FUNCIONA');
@@ -780,21 +721,13 @@
       }
     }
 
-    function playCurrentTarget() {
-      const inputVal = document.getElementById('targetUrlInput').value.trim();
-      const shortVal = document.getElementById('shortResult').textContent.trim();
-      const chosen = inputVal || shortVal;
-      if (!chosen) return;
-      playUrlDirect(chosen, chosen);
-    }
-
     function parseM3uText(text) {
       const lines = text.split(/\r?\n/);
       const list = [];
       let currentName = '';
       let currentGroup = '';
-      for (const rawLine of lines) {
-        const line = rawLine.trim();
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i].trim();
         if (!line) continue;
         if (line.startsWith('#EXTINF:')) {
           const grpMatch = line.match(/group-title="([^"]*)"/i);
@@ -820,46 +753,301 @@
 
     function groupChannelsByName(items) {
       const groupsMap = new Map();
-      for (const item of items) {
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i];
         if (/\[geo-blocked\]|\[not 24\/7\]/i.test(item.name)) continue;
         const cleanTitle = item.name.replace(/\s*\([^)]*\)\s*/g, ' ').trim() || item.name;
         const key = normalizeMatchText(cleanTitle) || item.url;
         if (!groupsMap.has(key)) {
-          groupsMap.set(key, {
-            name: item.name,
-            group: item.group || '',
-            servers: []
-          });
+          groupsMap.set(key, { name: item.name, group: item.group || '', servers: [] });
         }
         const entry = groupsMap.get(key);
-        if (!entry.servers.some((s) => s.url === item.url)) {
-          entry.servers.push({
-            label: `Servidor ${entry.servers.length + 1}`,
-            url: item.url
-          });
+        if (!entry.servers.some(function (s) { return s.url === item.url; })) {
+          entry.servers.push({ label: 'Servidor ' + (entry.servers.length + 1), url: item.url });
         }
       }
 
       const arr = Array.from(groupsMap.values());
-      arr.sort((a, b) => {
-        const bHttps = b.servers.some((s) => s.url.startsWith('https://')) ? 1 : 0;
-        const aHttps = a.servers.some((s) => s.url.startsWith('https://')) ? 1 : 0;
+      arr.sort(function (a, b) {
+        const bHttps = b.servers.some(function (s) { return s.url.startsWith('https://'); }) ? 1 : 0;
+        const aHttps = a.servers.some(function (s) { return s.url.startsWith('https://'); }) ? 1 : 0;
         if (bHttps !== aHttps) return bHttps - aHttps;
         return b.servers.length - a.servers.length;
       });
       return arr;
     }
 
-    function clearCachedCatalog() {
-      cachedGroupedChannels = null;
-      try { localStorage.removeItem(CATALOG_CACHE_KEY); } catch (_) {}
-      setPlayerPill('CACHÉ LIMPIA', '');
-    }
-
     async function ensureGroupedCatalog() {
       if (cachedGroupedChannels) return cachedGroupedChannels;
-
       try {
         const rawCache = localStorage.getItem(CATALOG_CACHE_KEY);
         if (rawCache) {
           const parsed = JSON.parse(rawCache);
+          if (parsed && parsed.savedAt && (Date.now() - parsed.savedAt) < CACHE_TTL_MS && Array.isArray(parsed.data)) {
+            cachedGroupedChannels = parsed.data;
+            return cachedGroupedChannels;
+          }
+        }
+      } catch (_) {}
+
+      const collected = [];
+      for (let i = 0; i < SOURCES.length; i++) {
+        try {
+          const res = await fetch(SOURCES[i]);
+          if (!res.ok) continue;
+          collected.push.apply(collected, parseM3uText(await res.text()));
+        } catch (_) {}
+      }
+
+      const grouped = groupChannelsByName(collected);
+      cachedGroupedChannels = grouped;
+      try {
+        localStorage.setItem(CATALOG_CACHE_KEY, JSON.stringify({ savedAt: Date.now(), data: grouped }));
+      } catch (_) {}
+      return grouped;
+    }
+
+    function filterGroupedSmart(groups, rawQuery) {
+      const q = (rawQuery || '').trim();
+      const qNorm = normalizeMatchText(q);
+      if (!qNorm) return groups.slice(0, 35);
+
+      if (qNorm.includes('violetta') || qNorm.includes('novelasargentina') || qNorm.includes('argentina')) {
+        return groups.filter(function (g) {
+          const hay = normalizeMatchText(g.name + ' ' + g.group + ' ' + g.servers.map(function (s) { return s.url; }).join(' '));
+          return hay.includes('violetta') || hay.includes('novela') || hay.includes('serie') || hay.includes('telefe') || hay.includes('eltrece') || hay.includes('canal9') || hay.includes('tvpublica') || hay.includes('america') || g.servers.some(function (s) { return /\.ar\/|argentina/i.test(s.url); });
+        }).slice(0, 35);
+      }
+
+      if (qNorm.includes('tlnovelas') || qNorm.includes('novelas') || qNorm.includes('series')) {
+        return groups.filter(function (g) {
+          const hay = normalizeMatchText(g.name + ' ' + g.group + ' ' + g.servers.map(function (s) { return s.url; }).join(' '));
+          return hay.includes('tlnovelas') || hay.includes('novela') || hay.includes('serie') || hay.includes('televisa') || hay.includes('estrellas') || hay.includes('violetta');
+        }).slice(0, 35);
+      }
+
+      return groups.filter(function (g) {
+        const hay = normalizeMatchText(g.name + ' ' + g.group + ' ' + g.servers.map(function (s) { return s.url; }).join(' '));
+        return hay.includes(qNorm);
+      }).slice(0, 35);
+    }
+
+    async function checkStreamAlive(url) {
+      if (!url) return { state: 'fail', label: '● NO FUNCIONA' };
+      if (extractYouTubeId(url)) return { state: 'ok', label: '● FUNCIONA (YT)' };
+      if (window.location.protocol === 'https:' && url.startsWith('http://')) {
+        return { state: 'fail', label: '● SOLO APP (HTTP)' };
+      }
+
+      const controller = new AbortController();
+      const timer = setTimeout(function () { controller.abort(); }, 5000);
+      try {
+        const res = await fetch(url, { signal: controller.signal });
+        clearTimeout(timer);
+        if (!res.ok) return { state: 'fail', label: '● NO FUNCIONA' };
+        const txt = await res.text();
+        if (txt.includes('#EXTM3U') || txt.includes('#EXT-X-')) {
+          return { state: 'ok', label: '● FUNCIONA' };
+        }
+        return { state: 'fail', label: '● NO FUNCIONA' };
+      } catch (_) {
+        clearTimeout(timer);
+        return { state: 'fail', label: '● NO FUNCIONA' };
+      }
+    }
+
+    async function verifyServerItem(srvObj) {
+      if (!srvObj || !srvObj.badgeEl) return;
+      setBadgeState(srvObj.badgeEl, 'checking', 'PROBANDO...');
+      const res = await checkStreamAlive(srvObj.url);
+      setBadgeState(srvObj.badgeEl, res.state, res.label);
+    }
+
+    async function verifyVisibleServers() {
+      for (let i = 0; i < flatServerList.length; i++) {
+        await verifyServerItem(flatServerList[i]);
+      }
+    }
+
+    function renderGroupedChannels(matches) {
+      const listEl = document.getElementById('resultsList');
+      const batchRow = document.getElementById('batchVerifyRow');
+      listEl.innerHTML = '';
+      flatServerList = [];
+
+      if (!matches || !matches.length) {
+        listEl.classList.remove('has-items');
+        batchRow.style.display = 'none';
+        return;
+      }
+
+      listEl.classList.add('has-items');
+      batchRow.style.display = 'flex';
+
+      matches.forEach(function (group, gIdx) {
+        const card = document.createElement('div');
+        card.className = gIdx === 0 ? 'channel-group open' : 'channel-group';
+
+        const header = document.createElement('div');
+        header.className = 'channel-header';
+        header.addEventListener('click', function () { card.classList.toggle('open'); });
+
+        const title = document.createElement('div');
+        title.className = 'channel-title';
+        title.textContent = group.name;
+
+        const countBadge = document.createElement('span');
+        countBadge.className = 'srv-count';
+        countBadge.textContent = group.servers.length + (group.servers.length > 1 ? ' servidores' : ' servidor');
+
+        header.appendChild(title);
+        header.appendChild(countBadge);
+
+        const srvBox = document.createElement('div');
+        srvBox.className = 'servers-box';
+
+        group.servers.forEach(function (srv) {
+          const srvRow = document.createElement('div');
+          srvRow.className = 'srv-row';
+
+          const srvTop = document.createElement('div');
+          srvTop.className = 'srv-top';
+
+          const srvLabel = document.createElement('div');
+          srvLabel.className = 'srv-label';
+          srvLabel.textContent = srv.label;
+
+          const badge = document.createElement('span');
+          badge.className = 'badge-state';
+          badge.textContent = srv.url.startsWith('https://') ? 'HTTPS' : 'HTTP';
+
+          srvTop.appendChild(srvLabel);
+          srvTop.appendChild(badge);
+
+          const urlDiv = document.createElement('div');
+          urlDiv.className = 'srv-url';
+          urlDiv.textContent = srv.url;
+
+          const actions = document.createElement('div');
+          actions.className = 'srv-actions';
+
+          const playBtn = document.createElement('button');
+          playBtn.type = 'button';
+          playBtn.className = 'btn-green';
+          playBtn.textContent = '▶ Probar';
+          playBtn.addEventListener('click', function () {
+            document.getElementById('userInput').value = sanitizeUserFromChannel(group.name);
+            document.getElementById('targetUrlInput').value = srv.url;
+            handleDraftChange();
+            playUrlDirect(srv.url, group.name + ' (' + srv.label + ')', badge);
+          });
+
+          const checkBtn = document.createElement('button');
+          checkBtn.type = 'button';
+          checkBtn.textContent = '✓ Ver si funciona';
+          checkBtn.addEventListener('click', function () {
+            verifyServerItem({ url: srv.url, badgeEl: badge });
+          });
+
+          const shortBtn = document.createElement('button');
+          shortBtn.type = 'button';
+          shortBtn.className = 'btn-sky';
+          shortBtn.textContent = 'Acortar';
+          shortBtn.addEventListener('click', function () {
+            document.getElementById('targetUrlInput').value = srv.url;
+            createShortLink(group.name);
+          });
+
+          actions.appendChild(playBtn);
+          actions.appendChild(checkBtn);
+          actions.appendChild(shortBtn);
+
+          srvRow.appendChild(srvTop);
+          srvRow.appendChild(urlDiv);
+          srvRow.appendChild(actions);
+          srvBox.appendChild(srvRow);
+
+          flatServerList.push({ url: srv.url, badgeEl: badge });
+        });
+
+        card.appendChild(header);
+        card.appendChild(srvBox);
+        listEl.appendChild(card);
+      });
+    }
+
+    async function runSearchWithQuery(queryText, loadingPillText) {
+      setPlayerPill(loadingPillText || 'BUSCANDO...', '');
+      try {
+        const all = await ensureGroupedCatalog();
+        const matches = filterGroupedSmart(all, queryText);
+        renderGroupedChannels(matches);
+        setPlayerPill(matches.length ? matches.length + ' CANALES' : 'SIN RESULTADOS', matches.length ? 'live' : 'err');
+      } catch (_) {
+        renderGroupedChannels([]);
+        setPlayerPill('ERROR RED', 'err');
+      }
+    }
+
+    document.getElementById('targetUrlInput').addEventListener('input', handleDraftChange);
+    document.getElementById('userInput').addEventListener('input', handleDraftChange);
+    document.getElementById('passInput').addEventListener('input', handleDraftChange);
+    document.getElementById('codeInput').addEventListener('input', loadChannelByNumberOrDraft);
+    document.getElementById('formatSelect').addEventListener('change', handleDraftChange);
+
+    document.getElementById('btnRotatePass').addEventListener('click', rotatePasswordKeepChannelAndNumber);
+    document.getElementById('btnShorten').addEventListener('click', function () { createShortLink(); });
+    document.getElementById('btnCopyShort').addEventListener('click', function () {
+      copyTextSafe(document.getElementById('shortResult').textContent.trim(), 'CORTO COPIADO');
+    });
+    document.getElementById('btnCopyOrig').addEventListener('click', function () {
+      const orig = document.getElementById('targetUrlInput').value.trim();
+      if (!orig) { setShortStatus('SIN ORIGINAL'); return; }
+      copyTextSafe(orig, 'ORIGINAL COPIADO');
+    });
+    document.getElementById('btnCopyBoth').addEventListener('click', function () {
+      const orig = document.getElementById('targetUrlInput').value.trim();
+      const shortUrl = document.getElementById('shortResult').textContent.trim();
+      if (!orig && !shortUrl) return;
+      copyTextSafe('Original: ' + orig + '\nCorto: ' + shortUrl, 'AMBOS COPIADOS');
+    });
+
+    document.getElementById('btnPlayTarget').addEventListener('click', function () {
+      const inputVal = document.getElementById('targetUrlInput').value.trim();
+      const shortVal = document.getElementById('shortResult').textContent.trim();
+      const chosen = inputVal || shortVal;
+      if (!chosen) return;
+      playUrlDirect(chosen, chosen);
+    });
+    document.getElementById('btnStopPlayer').addEventListener('click', stopPlayer);
+
+    document.getElementById('searchQuery').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        runSearchWithQuery(this.value.trim(), 'BUSCANDO...');
+      }
+    });
+    document.getElementById('btnSearch').addEventListener('click', function () {
+      runSearchWithQuery(document.getElementById('searchQuery').value.trim(), 'BUSCANDO...');
+    });
+    document.getElementById('btnNovelasAr').addEventListener('click', function () {
+      document.getElementById('searchQuery').value = 'Violetta novelas argentina';
+      runSearchWithQuery('Violetta novelas argentina', 'BUSCANDO NOVELAS AR...');
+    });
+    document.getElementById('btnTlNovelas').addEventListener('click', function () {
+      document.getElementById('searchQuery').value = 'TL Novelas';
+      runSearchWithQuery('TL Novelas', 'BUSCANDO TL NOVELAS...');
+    });
+    document.getElementById('btnVerifyAll').addEventListener('click', verifyVisibleServers);
+    document.getElementById('btnClearCache').addEventListener('click', function () {
+      cachedGroupedChannels = null;
+      try { localStorage.removeItem(CATALOG_CACHE_KEY); } catch (_) {}
+      setPlayerPill('CACHÉ LIMPIA', '');
+    });
+
+    restoreDraftState();
+    renderSavedChannelsStrip();
+    handleDraftChange();
+  </script>
+</body>
+</html>
