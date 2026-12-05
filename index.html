@@ -1,1003 +1,392 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Acortador DNPlus • User Canal + Pass 6 + M3U8</title>
-  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      padding: 14px;
-      font-family: system-ui, -apple-system, sans-serif;
-      background: radial-gradient(circle at top, #0f172a 0%, #050811 70%);
-      color: #f8fafc;
-    }
-    .wrap {
-      max-width: 780px;
-      margin: 0 auto;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-    .card {
-      background: linear-gradient(180deg, rgba(17, 24, 39, 0.96), rgba(10, 15, 28, 0.98));
-      border: 1px solid rgba(56, 189, 248, 0.25);
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
-      border-radius: 18px;
-      padding: 14px;
-    }
-    .top-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-    h1 {
-      margin: 0;
-      font-size: 1.18rem;
-      font-weight: 800;
-    }
-    h1 span {
-      background: linear-gradient(90deg, #38bdf8, #818cf8);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-    .pill {
-      padding: 4px 11px;
-      border-radius: 999px;
-      font-size: 0.72rem;
-      font-weight: 800;
-      background: rgba(56, 189, 248, 0.16);
-      color: #7dd3fc;
-      border: 1px solid rgba(56, 189, 248, 0.35);
-    }
-    .pill.live {
-      background: rgba(34, 197, 94, 0.18);
-      color: #4ade80;
-      border-color: rgba(34, 197, 94, 0.45);
-    }
-    .pill.err {
-      background: rgba(239, 68, 68, 0.18);
-      color: #f87171;
-      border-color: rgba(239, 68, 68, 0.45);
-    }
-    .row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 8px;
-    }
-    .grid-3 {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 8px;
-      margin-top: 8px;
-    }
-    @media (max-width: 580px) {
-      .grid-3 { grid-template-columns: 1fr; }
-    }
-    input, select, button {
-      font-family: inherit;
-      border-radius: 11px;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      padding: 10px 12px;
-      font-size: 0.85rem;
-    }
-    input, select {
-      flex: 1;
-      min-width: 130px;
-      background: #060a14;
-      color: #ffffff;
-    }
-    input:focus, select:focus {
-      outline: none;
-      border-color: #38bdf8;
-      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
-    }
-    button {
-      cursor: pointer;
-      font-weight: 700;
-      color: #ffffff;
-      background: #1e293b;
-      transition: transform 0.12s ease;
-    }
-    button:active { transform: scale(0.97); }
-    .btn-sky {
-      background: linear-gradient(135deg, #0284c7, #2563eb);
-      border: none;
-    }
-    .btn-green {
-      background: linear-gradient(135deg, #16a34a, #0d9488);
-      border: none;
-    }
-    .btn-purple {
-      background: linear-gradient(135deg, #7c3aed, #db2777);
-      border: none;
-    }
-    .btn-amber {
-      background: linear-gradient(135deg, #d97706, #ea580c);
-      border: none;
-    }
-    .short-out {
-      margin-top: 10px;
-      padding: 10px 12px;
-      border-radius: 11px;
-      background: #060a14;
-      border: 1px dashed rgba(56, 189, 248, 0.45);
-      font-family: monospace;
-      font-size: 0.82rem;
-      color: #7dd3fc;
-      overflow-x: auto;
-      white-space: nowrap;
-      -webkit-overflow-scrolling: touch;
-    }
-    .player-shell {
-      position: relative;
-      width: 100%;
-      aspect-ratio: 16 / 9;
-      margin-top: 10px;
-      border-radius: 14px;
-      overflow: hidden;
-      background: radial-gradient(circle at center, #111c38 0%, #04070f 100%);
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      box-shadow: 0 0 24px rgba(14, 165, 233, 0.22);
-    }
-    .player-shell video,
-    .player-shell iframe {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      display: block;
-      border: none;
-      background: transparent;
-    }
-    .player-overlay {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      background: linear-gradient(145deg, rgba(15, 23, 42, 0.92), rgba(30, 27, 75, 0.92));
-      color: #e0f2fe;
-      text-align: center;
-      padding: 16px;
-      pointer-events: none;
-      transition: opacity 0.25s ease;
-    }
-    .player-overlay.hidden { opacity: 0; }
-    .overlay-badge {
-      padding: 5px 12px;
-      border-radius: 999px;
-      font-size: 0.75rem;
-      font-weight: 800;
-      background: linear-gradient(90deg, #0284c7, #7c3aed);
-      color: #ffffff;
-    }
-    .overlay-title { font-size: 0.95rem; font-weight: 800; color: #ffffff; }
-    .overlay-sub { font-size: 0.76rem; color: #93c5fd; }
-    .msg {
-      margin-top: 8px;
-      font-size: 0.8rem;
-      color: #cbd5e1;
-      overflow-x: auto;
-      white-space: nowrap;
-      -webkit-overflow-scrolling: touch;
-    }
-    .results {
-      display: none;
-      margin-top: 12px;
-      max-height: 400px;
-      overflow-y: auto;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .results.has-items { display: flex; }
-    .channel-group {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      padding: 11px;
-      border-radius: 13px;
-      background: #070b16;
-      border: 1px solid rgba(56, 189, 248, 0.2);
-    }
-    .channel-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      cursor: pointer;
-    }
-    .channel-title {
-      font-size: 0.9rem;
-      font-weight: 800;
-      color: #f8fafc;
-      overflow-x: auto;
-      white-space: nowrap;
-      -webkit-overflow-scrolling: touch;
-      flex: 1;
-    }
-    .srv-count {
-      flex-shrink: 0;
-      padding: 3px 9px;
-      border-radius: 999px;
-      font-size: 0.7rem;
-      font-weight: 800;
-      background: rgba(129, 140, 248, 0.2);
-      color: #c7d2fe;
-      border: 1px solid rgba(129, 140, 248, 0.38);
-    }
-    .servers-box {
-      display: none;
-      flex-direction: column;
-      gap: 7px;
-      padding-top: 6px;
-      border-top: 1px solid rgba(255, 255, 255, 0.07);
-    }
-    .channel-group.open .servers-box { display: flex; }
-    .srv-row {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      padding: 9px;
-      border-radius: 10px;
-      background: #0b1122;
-      border: 1px solid rgba(255, 255, 255, 0.06);
-    }
-    .srv-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .srv-label {
-      font-size: 0.78rem;
-      font-weight: 700;
-      color: #e2e8f0;
-    }
-    .badge-state {
-      flex-shrink: 0;
-      padding: 3px 9px;
-      border-radius: 999px;
-      font-size: 0.69rem;
-      font-weight: 800;
-      background: rgba(148, 163, 184, 0.16);
-      color: #cbd5e1;
-    }
-    .badge-state.ok {
-      background: rgba(34, 197, 94, 0.2);
-      color: #4ade80;
-      border: 1px solid rgba(34, 197, 94, 0.4);
-    }
-    .badge-state.fail {
-      background: rgba(239, 68, 68, 0.2);
-      color: #f87171;
-      border: 1px solid rgba(239, 68, 68, 0.4);
-    }
-    .badge-state.checking {
-      background: rgba(250, 204, 21, 0.18);
-      color: #fde047;
-    }
-    .srv-url {
-      font-family: monospace;
-      font-size: 0.74rem;
-      color: #7dd3fc;
-      overflow-x: auto;
-      white-space: nowrap;
-      -webkit-overflow-scrolling: touch;
-      padding-bottom: 2px;
-    }
-    .srv-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-    .srv-actions button {
-      padding: 6px 10px;
-      font-size: 0.76rem;
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel Acortador DNPlus - Persistente & TXT Plano</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background: #0f1115;
+            color: #e6e8ec;
+            margin: 0;
+            padding: 15px;
+        }
+        .container { max-width: 960px; margin: 0 auto; }
+        h2, h3 { margin-top: 0; color: #00d084; }
+        .card {
+            background: #181b22;
+            border: 1px solid #2a2f3a;
+            border-radius: 10px;
+            padding: 18px;
+            margin-bottom: 18px;
+        }
+        .row { display: flex; gap: 12px; flex-wrap: wrap; }
+        .col { flex: 1; min-width: 180px; }
+        label { display: block; font-size: 13px; color: #a0a8b8; margin-bottom: 5px; }
+        input {
+            width: 100%;
+            padding: 10px;
+            background: #232732;
+            border: 1px solid #383e4d;
+            border-radius: 6px;
+            color: #fff;
+            font-size: 14px;
+            margin-bottom: 12px;
+        }
+        input:focus { outline: none; border-color: #00d084; }
+        button {
+            background: #00a86b;
+            color: #fff;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        button:hover { background: #008f5b; }
+        .btn-blue { background: #2563eb; }
+        .btn-blue:hover { background: #1d4ed8; }
+        .btn-warn { background: #d97706; }
+        .btn-warn:hover { background: #b45309; }
+        .btn-del { background: #dc2626; padding: 6px 10px; font-size: 12px; }
+        .btn-edit { background: #0284c7; padding: 6px 10px; font-size: 12px; margin-right: 4px; }
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th, td { padding: 10px 8px; border-bottom: 1px solid #2a2f3a; text-align: left; }
+        th { background: #20242e; color: #9ca3af; }
+        code { background: #262b36; padding: 2px 6px; border-radius: 4px; color: #38bdf8; }
+        a { color: #38bdf8; text-decoration: none; word-break: break-all; }
+        .badge { background: #065f46; color: #6ee7b7; padding: 3px 8px; border-radius: 12px; font-size: 12px; }
+        .toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    </style>
 </head>
 <body>
-  <div class="wrap">
-    <!-- 1. ACORTADOR http://dnplustv.nd/<USER>/<PASS6>/<NUM[.m3u8]> -->
+
+<div class="container" id="panel-admin">
+    <h2>Acortador Persistente (HTML + Contraseñas + TXT Plano)</h2>
+
+    <!-- 1. CREAR / EDITAR CANAL INDIVIDUAL -->
     <div class="card">
-      <div class="top-row">
-        <h1>Acortador <span>DNPlus</span></h1>
-        <span class="pill" id="shortStatus">LISTO</span>
-      </div>
-
-      <div class="row">
-        <input type="text" id="targetUrlInput" placeholder="Pega URL (.m3u8, stream directo o enlace de YouTube)" />
-      </div>
-
-      <div class="grid-3">
-        <input type="text" id="userInput" placeholder="Usuario / Canal (ej: TLNOVELAS)" value="TLNOVELAS" oninput="syncPreviewOnly()" />
-        <input type="text" id="passInput" maxlength="6" placeholder="Clave 6 letras/números" value="DNP202" oninput="syncPreviewOnly()" />
-        <input type="text" id="codeInput" placeholder="Número corto (ej: 1)" value="1" oninput="syncPreviewOnly()" />
-      </div>
-
-      <div class="row">
-        <select id="formatSelect" onchange="syncPreviewOnly()">
-          <option value="num">Numérico (/1)</option>
-          <option value="m3u8">Con extensión (/1.m3u8)</option>
-        </select>
-        <button type="button" onclick="generatePass6()">Nueva Clave 6</button>
-        <button type="button" class="btn-sky" onclick="createShortLink()">Acortar</button>
-        <button type="button" onclick="copyShortLink()">Copiar Corto</button>
-        <button type="button" onclick="copyOriginalLink()">Copiar Original</button>
-        <button type="button" onclick="copyBothLinks()">Copiar Ambos</button>
-      </div>
-
-      <div class="short-out" id="shortResult">http://dnplustv.nd/TLNOVELAS/DNP202/1</div>
-    </div>
-
-    <!-- 2. REPRODUCTOR + BUSCADOR ABAJO -->
-    <div class="card">
-      <div class="top-row">
-        <strong>Probador de Señal y Buscador</strong>
-        <span class="pill" id="playerStatus">DETENIDO</span>
-      </div>
-
-      <div class="row">
-        <button type="button" class="btn-green" onclick="playCurrentTarget()">▶ Probar URL / Corto / YT</button>
-        <button type="button" onclick="stopPlayer()">■ Detener</button>
-      </div>
-
-      <div class="player-shell">
-        <video id="videoPlayer" controls playsinline></video>
-        <iframe id="ytFrame" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen style="display:none;"></iframe>
-        <div class="player-overlay" id="playerOverlay">
-          <span class="overlay-badge">DNPLUS PLAYER HD</span>
-          <div class="overlay-title" id="overlayTitle">Listo para probar señal</div>
-          <div class="overlay-sub" id="overlaySub">Busca un canal abajo o pega un enlace / YouTube arriba</div>
+        <h3>1. Guardar o Editar Canal (Por Número o Nombre)</h3>
+        <p style="font-size: 13px; color: #9ca3af; margin-top: -8px;">
+            Ejemplo: Si tu enlace termina en <code>/1</code>, escribe <strong>1</strong> en el campo Nombre/Número para cambiar solo su contraseña o enlace sin cambiar el número.
+        </p>
+        <div class="row">
+            <div class="col">
+                <label>Número o Nombre del Canal (Ej: 1, 25, radio1):</label>
+                <input type="text" id="canal-id" placeholder="Ej: 1">
+            </div>
+            <div class="col">
+                <label>Contraseña (vacío = mantener o autogenerar):</label>
+                <input type="text" id="canal-pass" placeholder="Ej: clave123 o dejar vacío">
+            </div>
         </div>
-      </div>
+        <label>URL Destino (M3U8 / Stream / Enlace real):</label>
+        <input type="text" id="canal-url" placeholder="https://tuservidor.com/live/canal1.m3u8">
 
-      <div class="msg" id="playerInfo">Canal / Enlace: Ninguno</div>
-
-      <div class="row" style="margin-top: 12px;">
-        <input type="text" id="searchQuery" placeholder="Buscar canal, Violetta, novelas argentina, series o servidor" onkeydown="if(event.key==='Enter') { event.preventDefault(); loadAndSearchChannels(); }" />
-        <button type="button" class="btn-sky" onclick="loadAndSearchChannels()">Buscar</button>
-        <button type="button" class="btn-purple" onclick="quickSearchNovelasAr()">🇦🇷 Novelas AR / Violetta</button>
-        <button type="button" class="btn-amber" onclick="quickSearchTlNovelas()">🇲🇽 TL Novelas</button>
-      </div>
-
-      <div class="row" id="batchVerifyRow" style="display: none;">
-        <button type="button" class="btn-green" onclick="verifyVisibleServers()">⚡ Verificar si funcionan</button>
-        <button type="button" onclick="clearCachedCatalog()">Actualizar lista (caché)</button>
-      </div>
-
-      <div class="results" id="resultsList"></div>
+        <div class="toolbar">
+            <button onclick="guardarCanal()">Guardar / Actualizar Canal</button>
+            <button class="btn-warn" onclick="regenerarSoloClave()">Cambiar Solo Contraseña del # escrito</button>
+            <button class="btn-blue" onclick="cargarParaEditar()">Buscar # para Editar</button>
+        </div>
     </div>
-  </div>
 
-  <script>
-    const BASE_ND = 'http://dnplustv.nd';
-    const SHORT_MAP_KEY = 'dnplus_studio_short_map_v1';
-    const CATALOG_CACHE_KEY = 'dnplus_catalog_cache_v2';
-    const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
-    const SOURCES = [
-      'https://iptv-org.github.io/iptv/countries/ar.m3u',
-      'https://iptv-org.github.io/iptv/countries/mx.m3u',
-      'https://iptv-org.github.io/iptv/languages/spa.m3u'
-    ];
+    <!-- 2. GENERADOR MASIVO 1 AL 550 -->
+    <div class="card">
+        <h3>2. Generador Masivo (1 al 550 con Contraseña Única)</h3>
+        <div class="row">
+            <div class="col">
+                <label>Prefijo (dejar vacío para que sea solo 1 al 550):</label>
+                <input type="text" id="masivo-prefijo" placeholder="Ej: vacío para /1 o 'canal' para /canal1">
+            </div>
+            <div class="col">
+                <label>Desde:</label>
+                <input type="number" id="masivo-inicio" value="1" min="1">
+            </div>
+            <div class="col">
+                <label>Hasta:</label>
+                <input type="number" id="masivo-fin" value="550" min="1">
+            </div>
+        </div>
+        <label>URL Base (usa <code>{n}</code> donde va el número):</label>
+        <input type="text" id="masivo-url" placeholder="https://ejemplo.com/stream/{n}.m3u8">
+        <button onclick="generarMasivo()">Generar del 1 al 550</button>
+    </div>
 
-    let hls = null;
-    let cachedGroupedChannels = null;
-    let flatServerList = [];
+    <!-- 3. LISTA DE CANALES PERSISTENTES -->
+    <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+            <h3 style="margin:0;">Canales Guardados <span class="badge" id="contador">0</span></h3>
+            <div class="toolbar" style="margin:0;">
+                <input type="text" id="buscador" placeholder="Buscar # o nombre..." oninput="renderTabla()" style="margin:0; width:180px; padding:7px;">
+                <button class="btn-blue" onclick="copiarListaTxt()">Copiar Lista TXT</button>
+                <button class="btn-warn" onclick="exportarJSON()">Exportar JSON</button>
+                <button style="background:#4b5563;" onclick="document.getElementById('import-file').click()">Importar JSON</button>
+                <input type="file" id="import-file" accept=".json" style="display:none;" onchange="importarJSON(event)">
+            </div>
+        </div>
 
-    function sanitizeUserFromChannel(name) {
-      const clean = (name || 'CANAL')
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/\s*\([^)]*\)\s*/g, ' ')
-        .toUpperCase()
-        .replace(/[^A-Z0-9]+/g, '_')
-        .replace(/^_+|_+$/g, '');
-      return (clean || 'DNPLUS').slice(0, 20);
-    }
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Canal (#)</th>
+                        <th>Contraseña</th>
+                        <th>Enlace Corto (TXT Plano sin Reproductor)</th>
+                        <th>Destino</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="tabla-body"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
 
-    function randomPass6() {
-      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-      let out = '';
-      for (let i = 0; i < 6; i++) {
-        out += chars[Math.floor(Math.random() * chars.length)];
-      }
-      return out;
-    }
+<script>
+    const STORAGE_KEY = "dnplus_canales_persistentes_v1";
 
-    function generatePass6() {
-      const passEl = document.getElementById('passInput');
-      passEl.value = randomPass6();
-      syncPreviewOnly();
-      document.getElementById('shortStatus').textContent = 'CLAVE 6 GENERADA';
-    }
-
-    function buildNdShortUrl(user, pass6, code, format) {
-      const u = encodeURIComponent(sanitizeUserFromChannel(user));
-      const rawPass = (pass6 || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
-      const p = encodeURIComponent((rawPass || randomPass6()).slice(0, 6));
-      const num = encodeURIComponent(((code || '1').trim().match(/\d+/) || ['1'])[0]);
-      const suffix = format === 'm3u8' ? '.m3u8' : '';
-      return `${BASE_ND}/${u}/${p}/${num}${suffix}`;
-    }
-
-    function syncPreviewOnly() {
-      const u = document.getElementById('userInput').value;
-      const p = document.getElementById('passInput').value;
-      const c = document.getElementById('codeInput').value;
-      const fmt = document.getElementById('formatSelect').value;
-      document.getElementById('shortResult').textContent = buildNdShortUrl(u, p, c, fmt);
-    }
-
-    function copyTextSafe(text, statusLabel) {
-      if (!text) return;
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).catch(() => {});
-      } else {
-        const tmp = document.createElement('textarea');
-        tmp.value = text;
-        document.body.appendChild(tmp);
-        tmp.select();
-        try { document.execCommand('copy'); } catch (_) {}
-        tmp.remove();
-      }
-      document.getElementById('shortStatus').textContent = statusLabel;
-    }
-
-    function extractYouTubeId(url) {
-      const m = (url || '').match(/(?:youtube\.com\/(?:watch\?v=|embed\/|live\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/i);
-      return m ? m[1] : '';
-    }
-
-    function createShortLink(channelNameOverride) {
-      const target = document.getElementById('targetUrlInput').value.trim();
-      if (!target) {
-        document.getElementById('shortStatus').textContent = 'FALTA URL';
-        return;
-      }
-
-      const userInputEl = document.getElementById('userInput');
-      if (channelNameOverride) {
-        userInputEl.value = sanitizeUserFromChannel(channelNameOverride);
-      }
-
-      const passEl = document.getElementById('passInput');
-      const cleanPass = (passEl.value || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 6);
-      if (cleanPass.length < 6) {
-        passEl.value = randomPass6();
-      } else {
-        passEl.value = cleanPass;
-      }
-
-      const codeEl = document.getElementById('codeInput');
-      const num = ((codeEl.value || '1').trim().match(/\d+/) || ['1'])[0];
-      codeEl.value = num;
-
-      const fmt = document.getElementById('formatSelect').value;
-      const ytId = extractYouTubeId(target);
-
-      try {
-        const map = JSON.parse(localStorage.getItem(SHORT_MAP_KEY) || '{}');
-        map[num] = {
-          url: target,
-          user: sanitizeUserFromChannel(userInputEl.value),
-          pass: passEl.value,
-          type: ytId ? 'youtube' : 'stream',
-          ytId: ytId || undefined,
-          updatedAt: Date.now()
-        };
-        localStorage.setItem(SHORT_MAP_KEY, JSON.stringify(map));
-      } catch (_) {}
-
-      const shortUrl = buildNdShortUrl(userInputEl.value, passEl.value, num, fmt);
-      document.getElementById('shortResult').textContent = shortUrl;
-      document.getElementById('shortStatus').textContent = ytId ? 'YT ACORTADO' : 'ACORTADO';
-    }
-
-    function copyShortLink() {
-      copyTextSafe(document.getElementById('shortResult').textContent.trim(), 'CORTO COPIADO');
-    }
-
-    function copyOriginalLink() {
-      const orig = document.getElementById('targetUrlInput').value.trim();
-      if (!orig) {
-        document.getElementById('shortStatus').textContent = 'SIN ORIGINAL';
-        return;
-      }
-      copyTextSafe(orig, 'ORIGINAL COPIADO');
-    }
-
-    function copyBothLinks() {
-      const orig = document.getElementById('targetUrlInput').value.trim();
-      const shortUrl = document.getElementById('shortResult').textContent.trim();
-      if (!orig && !shortUrl) return;
-      copyTextSafe(`Original: ${orig}\nCorto: ${shortUrl}`, 'AMBOS COPIADOS');
-    }
-
-    async function resolveShortEntry(rawUrl) {
-      const clean = (rawUrl || '').trim();
-      const ytDirect = extractYouTubeId(clean);
-      if (ytDirect) return { url: clean, ytId: ytDirect };
-
-      const match = clean.match(/dnplustv\.nd\/[^/]+\/[^/]+\/(\d+)(?:\.m3u8)?(?:$|[?#])/i)
-        || clean.match(/(?:[?&]c=|\/live\/[^/]+\/[^/]+\/|\/)(\d+)(?:\.m3u8)?(?:$|[?#])/i);
-
-      if (!match || !/dnplustv\.nd|megapro-336|dnplustv\.github\.io\/C5/i.test(clean)) {
-        return { url: clean, ytId: '' };
-      }
-
-      const code = match[1];
-      try {
-        const map = JSON.parse(localStorage.getItem(SHORT_MAP_KEY) || '{}');
-        if (map[code] && map[code].url) {
-          return {
-            url: map[code].url,
-            ytId: map[code].ytId || extractYouTubeId(map[code].url)
-          };
-        }
-      } catch (_) {}
-
-      return { url: clean, ytId: '' };
-    }
-
-    function setOverlay(visible, title, sub) {
-      const ov = document.getElementById('playerOverlay');
-      if (title) document.getElementById('overlayTitle').textContent = title;
-      if (sub) document.getElementById('overlaySub').textContent = sub;
-      if (visible) ov.classList.remove('hidden');
-      else ov.classList.add('hidden');
-    }
-
-    function setPlayerPill(text, mode) {
-      const pill = document.getElementById('playerStatus');
-      pill.textContent = text;
-      pill.className = 'pill' + (mode ? ' ' + mode : '');
-    }
-
-    function stopPlayer() {
-      const video = document.getElementById('videoPlayer');
-      const ytFrame = document.getElementById('ytFrame');
-      if (hls) {
-        hls.destroy();
-        hls = null;
-      }
-      video.pause();
-      video.removeAttribute('src');
-      video.load();
-      video.style.display = 'block';
-
-      ytFrame.src = '';
-      ytFrame.style.display = 'none';
-
-      setPlayerPill('DETENIDO', '');
-      setOverlay(true, 'Reproductor detenido', 'Selecciona un servidor abajo o pega un enlace / YouTube');
-    }
-
-    function setBadgeState(badgeEl, cls, text) {
-      if (!badgeEl) return;
-      badgeEl.className = `badge-state ${cls}`;
-      badgeEl.textContent = text;
-    }
-
-    async function playUrlDirect(url, labelText, badgeEl) {
-      const video = document.getElementById('videoPlayer');
-      const ytFrame = document.getElementById('ytFrame');
-      stopPlayer();
-
-      document.getElementById('playerInfo').textContent = `Probando: ${labelText || url}`;
-      setPlayerPill('CONECTANDO...', '');
-      setOverlay(true, 'Conectando señal...', labelText || 'Verificando reproducción');
-      setBadgeState(badgeEl, 'checking', 'PROBANDO...');
-
-      const resolved = await resolveShortEntry(url);
-      const finalUrl = resolved.url;
-
-      if (resolved.ytId) {
-        video.style.display = 'none';
-        ytFrame.style.display = 'block';
-        ytFrame.src = `https://www.youtube.com/embed/${encodeURIComponent(resolved.ytId)}?autoplay=1&playsinline=1`;
-        setPlayerPill('● YOUTUBE LISTO', 'live');
-        setOverlay(false);
-        setBadgeState(badgeEl, 'ok', '● FUNCIONA (YT)');
-        return;
-      }
-
-      if (window.location.protocol === 'https:' && finalUrl.startsWith('http://')) {
-        setPlayerPill('HTTP BLOQUEADO EN HTTPS', 'err');
-        setOverlay(true, 'Enlace HTTP bloqueado en web segura', 'Usa HTTPS o pruébalo en reproductor externo');
-        setBadgeState(badgeEl, 'fail', '● SOLO APP (HTTP)');
-        return;
-      }
-
-      const isHls = /\.m3u8($|[?#])/i.test(finalUrl) || /\/hls\?/i.test(finalUrl);
-
-      if (isHls && window.Hls && window.Hls.isSupported()) {
-        hls = new window.Hls({ manifestLoadingTimeOut: 9000, levelLoadingTimeOut: 9000 });
-        hls.loadSource(finalUrl);
-        hls.attachMedia(video);
-        hls.on(window.Hls.Events.MANIFEST_PARSED, () => {
-          setPlayerPill('● EN VIVO', 'live');
-          setOverlay(false);
-          setBadgeState(badgeEl, 'ok', '● FUNCIONA');
-          video.play().catch(() => {});
-        });
-        hls.on(window.Hls.Events.ERROR, (_, data) => {
-          if (data && data.fatal) {
-            if (data.type === window.Hls.ErrorTypes.NETWORK_ERROR) {
-              setPlayerPill('NO RESPONDE', 'err');
-              setOverlay(true, 'Servidor sin señal o bloqueado', 'Prueba otro servidor de este mismo canal');
-              setBadgeState(badgeEl, 'fail', '● NO FUNCIONA');
-              hls.destroy();
-              hls = null;
-            } else if (data.type === window.Hls.ErrorTypes.MEDIA_ERROR) {
-              hls.recoverMediaError();
-            } else {
-              setPlayerPill('SIN SEÑAL', 'err');
-              setOverlay(true, 'Error de reproducción', 'Este servidor no transmitió');
-              setBadgeState(badgeEl, 'fail', '● NO FUNCIONA');
-            }
-          }
-        });
-      } else {
-        video.src = finalUrl;
-        video.play()
-          .then(() => {
-            setPlayerPill('● EN VIVO', 'live');
-            setOverlay(false);
-            setBadgeState(badgeEl, 'ok', '● FUNCIONA');
-          })
-          .catch(() => {
-            setPlayerPill('NO RESPONDE', 'err');
-            setOverlay(true, 'No disponible en navegador', 'El enlace no pudo reproducirse');
-            setBadgeState(badgeEl, 'fail', '● NO FUNCIONA');
-          });
-      }
-    }
-
-    function playCurrentTarget() {
-      const inputVal = document.getElementById('targetUrlInput').value.trim();
-      const shortVal = document.getElementById('shortResult').textContent.trim();
-      const chosen = inputVal || shortVal;
-      if (!chosen) return;
-      playUrlDirect(chosen, chosen);
-    }
-
-    function parseM3uText(text) {
-      const lines = text.split(/\r?\n/);
-      const list = [];
-      let currentName = '';
-      let currentGroup = '';
-      for (const rawLine of lines) {
-        const line = rawLine.trim();
-        if (!line) continue;
-        if (line.startsWith('#EXTINF:')) {
-          const grpMatch = line.match(/group-title="([^"]*)"/i);
-          currentGroup = grpMatch ? grpMatch[1] : '';
-          const commaIdx = line.lastIndexOf(',');
-          currentName = commaIdx >= 0 ? line.slice(commaIdx + 1).trim() : 'Canal';
-        } else if (!line.startsWith('#')) {
-          list.push({ name: currentName || 'Canal', group: currentGroup, url: line });
-          currentName = '';
-          currentGroup = '';
-        }
-      }
-      return list;
-    }
-
-    function normalizeMatchText(str) {
-      return (str || '')
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/[^a-z0-9]+/g, '');
-    }
-
-    function groupChannelsByName(items) {
-      const groupsMap = new Map();
-      for (const item of items) {
-        if (/\[geo-blocked\]|\[not 24\/7\]/i.test(item.name)) continue;
-        const cleanTitle = item.name.replace(/\s*\([^)]*\)\s*/g, ' ').trim() || item.name;
-        const key = normalizeMatchText(cleanTitle) || item.url;
-        if (!groupsMap.has(key)) {
-          groupsMap.set(key, {
-            name: item.name,
-            group: item.group || '',
-            servers: []
-          });
-        }
-        const entry = groupsMap.get(key);
-        if (!entry.servers.some((s) => s.url === item.url)) {
-          entry.servers.push({
-            label: `Servidor ${entry.servers.length + 1}`,
-            url: item.url
-          });
-        }
-      }
-
-      const arr = Array.from(groupsMap.values());
-      arr.sort((a, b) => {
-        const bHttps = b.servers.some((s) => s.url.startsWith('https://')) ? 1 : 0;
-        const aHttps = a.servers.some((s) => s.url.startsWith('https://')) ? 1 : 0;
-        if (bHttps !== aHttps) return bHttps - aHttps;
-        return b.servers.length - a.servers.length;
-      });
-      return arr;
-    }
-
-    function clearCachedCatalog() {
-      cachedGroupedChannels = null;
-      try { localStorage.removeItem(CATALOG_CACHE_KEY); } catch (_) {}
-      setPlayerPill('CACHÉ LIMPIA', '');
-    }
-
-    async function ensureGroupedCatalog() {
-      if (cachedGroupedChannels) return cachedGroupedChannels;
-
-      try {
-        const rawCache = localStorage.getItem(CATALOG_CACHE_KEY);
-        if (rawCache) {
-          const parsed = JSON.parse(rawCache);
-          if (parsed && parsed.savedAt && (Date.now() - parsed.savedAt) < CACHE_TTL_MS && Array.isArray(parsed.data)) {
-            cachedGroupedChannels = parsed.data;
-            return cachedGroupedChannels;
-          }
-        }
-      } catch (_) {}
-
-      const collected = [];
-      for (const src of SOURCES) {
+    // Cargar datos desde localStorage
+    function obtenerCanales() {
         try {
-          const res = await fetch(src);
-          if (!res.ok) continue;
-          collected.push(...parseM3uText(await res.text()));
-        } catch (_) {}
-      }
-
-      const grouped = groupChannelsByName(collected);
-      cachedGroupedChannels = grouped;
-
-      try {
-        localStorage.setItem(CATALOG_CACHE_KEY, JSON.stringify({ savedAt: Date.now(), data: grouped }));
-      } catch (_) {}
-
-      return grouped;
-    }
-
-    function filterGroupedSmart(groups, rawQuery) {
-      const q = (rawQuery || '').trim();
-      const qNorm = normalizeMatchText(q);
-      if (!qNorm) return groups.slice(0, 35);
-
-      if (qNorm.includes('violetta') || qNorm.includes('novelasargentina') || qNorm.includes('argentina')) {
-        return groups.filter((g) => {
-          const hay = normalizeMatchText(`${g.name} ${g.group} ${g.servers.map((s) => s.url).join(' ')}`);
-          return (
-            hay.includes('violetta') ||
-            hay.includes('novela') ||
-            hay.includes('serie') ||
-            hay.includes('telefe') ||
-            hay.includes('eltrece') ||
-            hay.includes('canal9') ||
-            hay.includes('tvpublica') ||
-            hay.includes('america') ||
-            g.servers.some((s) => /\.ar\/|argentina/i.test(s.url))
-          );
-        }).slice(0, 35);
-      }
-
-      if (qNorm.includes('tlnovelas') || qNorm.includes('novelas') || qNorm.includes('series')) {
-        return groups.filter((g) => {
-          const hay = normalizeMatchText(`${g.name} ${g.group} ${g.servers.map((s) => s.url).join(' ')}`);
-          return (
-            hay.includes('tlnovelas') ||
-            hay.includes('novela') ||
-            hay.includes('serie') ||
-            hay.includes('televisa') ||
-            hay.includes('estrellas') ||
-            hay.includes('violetta')
-          );
-        }).slice(0, 35);
-      }
-
-      return groups.filter((g) => {
-        const hay = normalizeMatchText(`${g.name} ${g.group} ${g.servers.map((s) => s.url).join(' ')}`);
-        return hay.includes(qNorm);
-      }).slice(0, 35);
-    }
-
-    async function checkStreamAlive(url) {
-      if (!url) return { state: 'fail', label: '● NO FUNCIONA' };
-      if (extractYouTubeId(url)) return { state: 'ok', label: '● FUNCIONA (YT)' };
-      if (window.location.protocol === 'https:' && url.startsWith('http://')) {
-        return { state: 'fail', label: '● SOLO APP (HTTP)' };
-      }
-
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 5000);
-      try {
-        const res = await fetch(url, { signal: controller.signal });
-        clearTimeout(timer);
-        if (!res.ok) return { state: 'fail', label: '● NO FUNCIONA' };
-        const txt = await res.text();
-        if (txt.includes('#EXTM3U') || txt.includes('#EXT-X-')) {
-          return { state: 'ok', label: '● FUNCIONA' };
+            return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+        } catch (e) {
+            return {};
         }
-        return { state: 'fail', label: '● NO FUNCIONA' };
-      } catch (_) {
-        clearTimeout(timer);
-        return { state: 'fail', label: '● NO FUNCIONA' };
-      }
     }
 
-    async function verifyServerItem(srvObj) {
-      if (!srvObj || !srvObj.badgeEl) return;
-      setBadgeState(srvObj.badgeEl, 'checking', 'PROBANDO...');
-      const res = await checkStreamAlive(srvObj.url);
-      setBadgeState(srvObj.badgeEl, res.state, res.label);
+    // Guardar datos de forma persistente
+    function guardarCanales(datos) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(datos));
     }
 
-    async function verifyVisibleServers() {
-      for (const srvObj of flatServerList) {
-        await verifyServerItem(srvObj);
-      }
+    // Generar contraseña aleatoria segura
+    function generarPassword(len = 8) {
+        const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+        let pass = "";
+        for (let i = 0; i < len; i++) {
+            pass += chars.charAt(Math.floor(Math.random() * chars.length));
+        }
+        return pass;
     }
 
-    function renderGroupedChannels(matches) {
-      const listEl = document.getElementById('resultsList');
-      const batchRow = document.getElementById('batchVerifyRow');
-      listEl.innerHTML = '';
-      flatServerList = [];
+    // Construir URL corta limpia
+    function construirEnlaceCorto(id, pass) {
+        const base = window.location.origin + window.location.pathname;
+        return `${base}?c=${encodeURIComponent(id)}&p=${encodeURIComponent(pass)}`;
+    }
 
-      if (!matches || !matches.length) {
-        listEl.classList.remove('has-items');
-        batchRow.style.display = 'none';
-        return;
-      }
+    // --- MODO ENLACE CORTO EN TXT PLANO SIN REPRODUCTOR ---
+    (function verificarModoTextoPlano() {
+        const params = new URLSearchParams(window.location.search);
+        const canalId = params.get("c");
+        const pass = params.get("p");
 
-      listEl.classList.add('has-items');
-      batchRow.style.display = 'flex';
+        if (canalId !== null) {
+            const canales = obtenerCanales();
+            const item = canales[canalId];
 
-      matches.forEach((group, gIdx) => {
-        const card = document.createElement('div');
-        card.className = gIdx === 0 ? 'channel-group open' : 'channel-group';
+            // Limpia TODO el HTML para devolver solo texto plano sin reproductor
+            document.head.innerHTML = "";
+            document.body.style.cssText = "margin:0; padding:0; background:#fff; color:#000; font-family:monospace; white-space:pre-wrap;";
 
-        const header = document.createElement('div');
-        header.className = 'channel-header';
-        header.onclick = () => card.classList.toggle('open');
+            if (!item || item.password !== pass) {
+                document.body.textContent = "ERROR: Canal no existe o contraseña incorrecta";
+            } else {
+                // Solo imprime el enlace puro en texto plano
+                document.body.textContent = item.url;
+            }
+            throw new Error("Modo TXT Plano ejecutado"); // Detiene carga del panel admin
+        }
+    })();
 
-        const title = document.createElement('div');
-        title.className = 'channel-title';
-        title.textContent = group.name;
+    // Guardar o reemplazar un canal individual
+    function guardarCanal() {
+        const id = document.getElementById("canal-id").value.trim();
+        const passInput = document.getElementById("canal-pass").value.trim();
+        const url = document.getElementById("canal-url").value.trim();
 
-        const countBadge = document.createElement('span');
-        countBadge.className = 'srv-count';
-        countBadge.textContent = `${group.servers.length} servidor${group.servers.length > 1 ? 'es' : ''}`;
+        if (!id || !url) {
+            alert("Escribe el número/nombre del canal y la URL destino.");
+            return;
+        }
 
-        header.appendChild(title);
-        header.appendChild(countBadge);
+        const canales = obtenerCanales();
+        // Si ya existe y no escribiste nueva clave, conserva la clave que ya tenía
+        const passFinal = passInput || (canales[id] ? canales[id].password : generarPassword());
 
-        const srvBox = document.createElement('div');
-        srvBox.className = 'servers-box';
+        canales[id] = {
+            password: passFinal,
+            url: url
+        };
 
-        group.servers.forEach((srv) => {
-          const srvRow = document.createElement('div');
-          srvRow.className = 'srv-row';
+        guardarCanales(canales);
+        renderTabla();
+        alert(`Canal "${id}" guardado.\nContraseña: ${passFinal}`);
+    }
 
-          const srvTop = document.createElement('div');
-          srvTop.className = 'srv-top';
+    // Buscar canal existente por número (ej. "1") para editarlo rápido
+    function cargarParaEditar(idDirecto = null) {
+        const id = idDirecto || document.getElementById("canal-id").value.trim();
+        if (!id) {
+            alert("Escribe el número o nombre del canal a editar (ej: 1).");
+            return;
+        }
+        const canales = obtenerCanales();
+        if (!canales[id]) {
+            alert(`El canal "${id}" no existe todavía.`);
+            return;
+        }
+        document.getElementById("canal-id").value = id;
+        document.getElementById("canal-pass").value = canales[id].password;
+        document.getElementById("canal-url").value = canales[id].url;
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    }
 
-          const srvLabel = document.createElement('div');
-          srvLabel.className = 'srv-label';
-          srvLabel.textContent = srv.label;
+    // Cambiar únicamente la contraseña manteniendo intacto el nombre/número y su URL
+    function regenerarSoloClave() {
+        const id = document.getElementById("canal-id").value.trim();
+        const nuevaPassInput = document.getElementById("canal-pass").value.trim();
+        if (!id) {
+            alert("Escribe el número/nombre del canal (ej: 1) para cambiar su contraseña.");
+            return;
+        }
+        const canales = obtenerCanales();
+        if (!canales[id]) {
+            alert(`El canal "${id}" no existe.`);
+            return;
+        }
+        // Si escribiste una contraseña manual distinta a la actual la usa; si no, genera una nueva
+        const nuevaClave = (nuevaPassInput && nuevaPassInput !== canales[id].password)
+            ? nuevaPassInput
+            : generarPassword();
 
-          const badge = document.createElement('span');
-          badge.className = 'badge-state';
-          badge.textContent = srv.url.startsWith('https://') ? 'HTTPS' : 'HTTP';
+        canales[id].password = nuevaClave;
+        document.getElementById("canal-pass").value = nuevaClave;
+        guardarCanales(canales);
+        renderTabla();
+        alert(`Contraseña actualizada para "${id}": ${nuevaClave}`);
+    }
 
-          srvTop.appendChild(srvLabel);
-          srvTop.appendChild(badge);
+    // Generador masivo del 1 al 550
+    function generarMasivo() {
+        const prefijo = document.getElementById("masivo-prefijo").value.trim();
+        const inicio = parseInt(document.getElementById("masivo-inicio").value, 10);
+        const fin = parseInt(document.getElementById("masivo-fin").value, 10);
+        const urlBase = document.getElementById("masivo-url").value.trim();
 
-          const urlDiv = document.createElement('div');
-          urlDiv.className = 'srv-url';
-          urlDiv.textContent = srv.url;
+        if (!urlBase || isNaN(inicio) || isNaN(fin) || fin < inicio) {
+            alert("Verifica el rango (1 a 550) y la URL Base.");
+            return;
+        }
 
-          const actions = document.createElement('div');
-          actions.className = 'srv-actions';
+        const canales = obtenerCanales();
+        for (let n = inicio; n <= fin; n++) {
+            const id = `${prefijo}${n}`; // Si prefijo está vacío, queda "1", "2", ... "550"
+            const urlFinal = urlBase.includes("{n}") ? urlBase.replaceAll("{n}", n) : urlBase;
+            const passExistente = canales[id] ? canales[id].password : null;
 
-          const playBtn = document.createElement('button');
-          playBtn.type = 'button';
-          playBtn.className = 'btn-green';
-          playBtn.textContent = '▶ Probar';
-          playBtn.onclick = () => {
-            document.getElementById('userInput').value = sanitizeUserFromChannel(group.name);
-            document.getElementById('targetUrlInput').value = srv.url;
-            syncPreviewOnly();
-            playUrlDirect(srv.url, `${group.name} (${srv.label})`, badge);
-          };
+            canales[id] = {
+                password: passExistente || generarPassword(),
+                url: urlFinal
+            };
+        }
 
-          const checkBtn = document.createElement('button');
-          checkBtn.type = 'button';
-          checkBtn.textContent = '✓ Ver si funciona';
-          checkBtn.onclick = () => verifyServerItem({ url: srv.url, badgeEl: badge });
+        guardarCanales(canales);
+        renderTabla();
+        alert(`Listo bro: generados del ${inicio} al ${fin} con sus contraseñas.`);
+    }
 
-          const shortBtn = document.createElement('button');
-          shortBtn.type = 'button';
-          shortBtn.className = 'btn-sky';
-          shortBtn.textContent = 'Acortar';
-          shortBtn.onclick = () => {
-            document.getElementById('targetUrlInput').value = srv.url;
-            createShortLink(group.name);
-          };
+    function eliminarCanal(id) {
+        if (!confirm(`¿Eliminar el canal "${id}"?`)) return;
+        const canales = obtenerCanales();
+        delete canales[id];
+        guardarCanales(canales);
+        renderTabla();
+    }
 
-          actions.appendChild(playBtn);
-          actions.appendChild(checkBtn);
-          actions.appendChild(shortBtn);
+    function renderTabla() {
+        const canales = obtenerCanales();
+        const filtro = document.getElementById("buscador").value.trim().toLowerCase();
+        const tbody = document.getElementById("tabla-body");
+        const keys = Object.keys(canales);
 
-          srvRow.appendChild(srvTop);
-          srvRow.appendChild(urlDiv);
-          srvRow.appendChild(actions);
-          srvBox.appendChild(srvRow);
+        document.getElementById("contador").textContent = keys.length;
 
-          flatServerList.push({ url: srv.url, badgeEl: badge });
+        // Ordenar numéricamente si son números (1, 2, 3... 550)
+        keys.sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" }));
+
+        let html = "";
+        for (const id of keys) {
+            if (filtro && !id.toLowerCase().includes(filtro)) continue;
+            const item = canales[id];
+            const linkCorto = construirEnlaceCorto(id, item.password);
+
+            html += `
+                <tr>
+                    <td><strong>/${id}</strong></td>
+                    <td><code>${item.password}</code></td>
+                    <td><a href="${linkCorto}" target="_blank">${linkCorto}</a></td>
+                    <td style="max-width:220px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${item.url}">${item.url}</td>
+                    <td style="white-space:nowrap;">
+                        <button class="btn-edit" onclick="cargarParaEditar('${id.replace(/'/g, "\\'")}')">Editar</button>
+                        <button class="btn-del" onclick="eliminarCanal('${id.replace(/'/g, "\\'")}')">X</button>
+                    </td>
+                </tr>
+            `;
+        }
+        tbody.innerHTML = html || `<tr><td colspan="5" style="text-align:center; color:#888;">No hay canales guardados aún.</td></tr>`;
+    }
+
+    // Copiar lista completa en texto plano
+    function copiarListaTxt() {
+        const canales = obtenerCanales();
+        const keys = Object.keys(canales).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+        if (!keys.length) return alert("No hay canales para copiar.");
+
+        const lineas = keys.map(id => {
+            const link = construirEnlaceCorto(id, canales[id].password);
+            return `Canal: ${id} | Pass: ${canales[id].password} | Link: ${link}`;
         });
 
-        card.appendChild(header);
-        card.appendChild(srvBox);
-        listEl.appendChild(card);
-      });
+        navigator.clipboard.writeText(lineas.join("\n"))
+            .then(() => alert("Lista completa copiada al portapapeles en TXT."))
+            .catch(() => alert("No se pudo copiar automáticamente."));
     }
 
-    async function loadAndSearchChannels() {
-      const q = document.getElementById('searchQuery').value.trim();
-      setPlayerPill('BUSCANDO...', '');
-      try {
-        const all = await ensureGroupedCatalog();
-        const matches = filterGroupedSmart(all, q);
-        renderGroupedChannels(matches);
-        setPlayerPill(matches.length ? `${matches.length} CANALES` : 'SIN RESULTADOS', matches.length ? 'live' : 'err');
-      } catch (_) {
-        renderGroupedChannels([]);
-        setPlayerPill('ERROR RED', 'err');
-      }
+    // Exportar archivo JSON (sirve también para subirlo a GitHub si quieres)
+    function exportarJSON() {
+        const data = JSON.stringify(obtenerCanales(), null, 2);
+        const blob = new Blob([data], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "canales_dnplus.json";
+        a.click();
     }
 
-    async function quickSearchNovelasAr() {
-      document.getElementById('searchQuery').value = 'Violetta novelas argentina';
-      setPlayerPill('BUSCANDO NOVELAS AR...', '');
-      try {
-        const all = await ensureGroupedCatalog();
-        const matches = filterGroupedSmart(all, 'Violetta novelas argentina');
-        renderGroupedChannels(matches);
-        setPlayerPill(matches.length ? `${matches.length} RESULTADOS` : 'SIN RESULTADOS', matches.length ? 'live' : 'err');
-      } catch (_) {
-        renderGroupedChannels([]);
-        setPlayerPill('ERROR RED', 'err');
-      }
+    // Importar respaldo JSON
+    function importarJSON(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                const json = JSON.parse(e.target.result);
+                guardarCanales(json);
+                renderTabla();
+                alert("Canales importados correctamente.");
+            } catch (err) {
+                alert("Archivo JSON inválido.");
+            }
+        };
+        reader.readAsText(file);
     }
 
-    async function quickSearchTlNovelas() {
-      document.getElementById('searchQuery').value = 'TL Novelas';
-      setPlayerPill('BUSCANDO TL NOVELAS...', '');
-      try {
-        const all = await ensureGroupedCatalog();
-        const matches = filterGroupedSmart(all, 'TL Novelas');
-        renderGroupedChannels(matches);
-        setPlayerPill(matches.length ? `${matches.length} RESULTADOS` : 'SIN RESULTADOS', matches.length ? 'live' : 'err');
-      } catch (_) {
-        renderGroupedChannels([]);
-        setPlayerPill('ERROR RED', 'err');
-      }
-    }
-
-    syncPreviewOnly();
-  </script>
+    // Inicializar tabla al cargar
+    renderTabla();
+</script>
 </body>
 </html>
