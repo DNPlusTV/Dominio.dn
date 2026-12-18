@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b0d10" />
+  <title>DNPlus • Creador de App HTML</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #0b0d10;
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    }
+    .panel {
+      background: #141820;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+    }
+    .inp {
+      width: 100%;
+      background: #0b0d10;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 10px;
+      padding: 9px 12px;
+      color: #ffffff;
+      font-size: 13px;
+      outline: none;
+    }
+    .inp:focus { border-color: #2f7cf6; }
+    .tab-btn {
+      padding: 7px 12px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #cbd5e1;
+      background: transparent;
+      border: 1px solid transparent;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: rgba(47, 124, 246, 0.2);
+      border-color: #2f7cf6;
+      color: #ffffff;
+    }
+    textarea.code-editor {
+      width: 100%;
+      min-height: 320px;
+      background: #07090d;
+      color: #e2e8f0;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.5;
+      outline: none;
+      resize: vertical;
+    }
+    textarea.code-editor:focus { border-color: #2f7cf6; }
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #2f7cf6;
+      color: #fff;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 90;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body class="p-3 sm:p-5 max-w-6xl mx-auto space-y-4">
+
+  <!-- Barra superior simple -->
+  <div class="panel p-3.5 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3 min-w-0">
+      <div id="topIconPreview" class="w-10 h-10 rounded-xl bg-blue-600/20 border border-blue-500/40 flex items-center justify-center overflow-hidden shrink-0">
+        <span class="text-xs font-extrabold text-blue-300">APP</span>
+      </div>
+      <div class="min-w-0">
+        <h1 class="text-base font-extrabold text-white truncate">Creador de App HTML</h1>
+        <p class="text-[11px] text-slate-400">Icono · Assets · Editor de código · Exportar PWA</p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap gap-2">
+      <button type="button" id="btnPreview" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-extrabold text-white cursor-pointer">
+        ▶ Vista Previa
+      </button>
+      <button type="button" id="btnExportHtml" class="px-3.5 py-2 rounded-xl bg-[#2f7cf6] hover:bg-blue-500 text-xs font-extrabold text-white cursor-pointer">
+        ⬇ Descargar HTML
+      </button>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+    <!-- COLUMNA IZQUIERDA: Config + ICON + Assets -->
+    <div class="lg:col-span-4 space-y-4">
+
+      <!-- Datos de la App -->
+      <div class="panel p-4 space-y-3">
+        <h2 class="text-xs font-extrabold uppercase tracking-wider text-blue-400">1. Datos de la App</h2>
+
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-300 mb-1">Nombre de la App</label>
+          <input id="appName" type="text" class="inp" value="Mi App DNPlus" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-300 mb-1">Nombre corto</label>
+            <input id="appShortName" type="text" class="inp" value="DNPlus" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-300 mb-1">Orientación</label>
+            <select id="appOrientation" class="inp">
+              <option value="any">Auto</option>
+              <option value="portrait">Vertical</option>
+              <option value="landscape">Horizontal (TV)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-300 mb-1">Color tema</label>
+            <input id="appTheme" type="color" class="inp h-9 p-1 cursor-pointer" value="#0b0d10" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-300 mb-1">Color fondo</label>
+            <input id="appBg" type="color" class="inp h-9 p-1 cursor-pointer" value="#0b0d10" />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2 pt-1">
+          <button type="button" id="btnExportManifest" class="flex-1 px-2.5 py-2 rounded-lg bg-white/10 hover:bg-white/15 text-[11px] font-bold text-slate-200 cursor-pointer">
+            ⬇ manifest.json
+          </button>
+          <button type="button" id="btnExportSW" class="flex-1 px-2.5 py-2 rounded-lg bg-white/10 hover:bg-white/15 text-[11px] font-bold text-slate-200 cursor-pointer">
+            ⬇ sw.js
+          </button>
+        </div>
+      </div>
+
+      <!-- Subir ICON -->
+      <div class="panel p-4 space-y-3">
+        <h2 class="text-xs font-extrabold uppercase tracking-wider text-blue-400">2. Icono de la App (ICON)</h2>
+
+        <div class="flex items-center gap-3">
+          <div id="iconBox" class="w-16 h-16 rounded-2xl bg-[#0b0d10] border border-white/15 flex items-center justify-center overflow-hidden shrink-0">
+            <span class="text-[10px] font-bold text-slate-500">Sin ICON</span>
+          </div>
+          <div class="flex-1 space-y-1.5">
+            <label class="block w-full text-center px-3 py-2 rounded-lg bg-[#2f7cf6] hover:bg-blue-500 text-xs font-extrabold text-white cursor-pointer">
+              Subir archivo ICON
+              <input id="iconInput" type="file" accept="image/*,.svg" class="hidden" />
+            </label>
+            <button type="button" id="btnClearIcon" class="w-full px-3 py-1.5 rounded-lg bg-white/10 text-[11px] font-bold text-slate-300 cursor-pointer">
+              Quitar icono
+            </button>
+          </div>
+        </div>
+        <p id="iconInfo" class="text-[11px] text-slate-400">Formatos: PNG, JPG, WEBP o SVG. Se integra directo en Base64.</p>
+      </div>
+
+      <!-- Gestor de Assets -->
+      <div class="panel p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-extrabold uppercase tracking-wider text-blue-400">3. Assets (Archivos)</h2>
+          <span id="assetsCount" class="text-[11px] font-bold text-slate-400">0</span>
+        </div>
+
+        <label class="block w-full text-center px-3 py-2 rounded-lg bg-white/10 hover:bg-white/15 border border-dashed border-white/25 text-xs font-bold text-cyan-300 cursor-pointer">
+          + Subir archivos a /assets
+          <input id="assetsInput" type="file" multiple class="hidden" />
+        </label>
+
+        <div id="assetsList" class="space-y-2 max-h-56 overflow-y-auto pr-1">
+          <p class="text-[11px] text-slate-500 text-center py-2">No hay assets cargados todavía.</p>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- COLUMNA DERECHA: Editor de texto / código -->
+    <div class="lg:col-span-8 flex flex-col gap-4">
+      <div class="panel p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-xs font-extrabold uppercase tracking-wider text-blue-400">4. Editor de Texto / Código</h2>
+          <label class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-[11px] font-bold text-amber-300 cursor-pointer">
+            ↑ Subir archivo al editor
+            <input id="uploadCodeInput" type="file" accept=".html,.htm,.css,.js,.json,.txt,.md" class="hidden" />
+          </label>
+        </div>
+
+        <div class="flex flex-wrap gap-1.5 border-b border-white/10 pb-2">
+          <button type="button" class="tab-btn active" data-tab="html">index.html</button>
+          <button type="button" class="tab-btn" data-tab="css">styles.css</button>
+          <button type="button" class="tab-btn" data-tab="js">app.js</button>
+        </div>
+
+        <textarea id="codeEditor" class="code-editor" spellcheck="false"></textarea>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+          <span id="editorStatus">Editando: index.html</span>
+          <div class="flex gap-2">
+            <button type="button" id="btnCopyCode" class="px-3 py-1.5 rounded-lg bg-white/10 text-white font-bold cursor-pointer">
+              Copiar código
+            </button>
+            <button type="button" id="btnResetTemplate" class="px-3 py-1.5 rounded-lg bg-white/10 text-slate-300 font-bold cursor-pointer">
+              Plantilla base
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Vista previa en vivo -->
+      <div id="previewPanel" class="panel p-3 space-y-2 hidden">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold uppercase text-emerald-400">Vista Previa en Vivo</span>
+          <button type="button" id="btnClosePreview" class="px-2.5 py-1 rounded-lg bg-white/10 text-xs font-bold text-white cursor-pointer">
+            Cerrar
+          </button>
+        </div>
+        <iframe id="previewFrame" class="w-full h-96 rounded-xl bg-white border border-white/15"></iframe>
+      </div>
+    </div>
+
+  </div>
+
+  <div id="toast" class="toast">Listo</div>
+
+  <script>
+    const DEFAULT_FILES = {
+      html: `<div class="app-box">
+  <h1>¡Hola desde mi App!</h1>
+  <p>Editá este texto o subí tu archivo HTML en el editor.</p>
+  <button id="btnAccion">Probar botón</button>
+</div>`,
+      css: `body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #0b0d10;
+  color: #f8fafc;
+  font-family: system-ui, sans-serif;
+}
+.app-box {
+  text-align: center;
+  padding: 24px;
+  border-radius: 16px;
+  background: #141820;
+  border: 1px solid rgba(255,255,255,0.12);
+}
+button {
+  margin-top: 12px;
+  padding: 10px 18px;
+  border-radius: 10px;
+  border: none;
+  background: #2f7cf6;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}`,
+      js: `document.getElementById("btnAccion")?.addEventListener("click", () => {
+  alert("¡Tu app HTML funciona perfecto!");
+});`
+    };
+
+    const state = {
+      activeTab: "html",
+      iconDataUrl: "",
+      iconMime: "image/png",
+      iconName: "",
+      assets: [], // { name, size, type, dataUrl }
+      files: { ...DEFAULT_FILES }
+    };
+
+    const toastEl = document.getElementById("toast");
+    const codeEditor = document.getElementById("codeEditor");
+    const editorStatus = document.getElementById("editorStatus");
+    const iconBox = document.getElementById("iconBox");
+    const topIconPreview = document.getElementById("topIconPreview");
+    const iconInfo = document.getElementById("iconInfo");
+    const assetsList = document.getElementById("assetsList");
+    const assetsCount = document.getElementById("assetsCount");
+    const previewPanel = document.getElementById("previewPanel");
+    const previewFrame = document.getElementById("previewFrame");
+
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2000);
+    }
+
+    function formatSize(bytes) {
+      if (bytes < 1024) return bytes + " B";
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+      return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+    }
+
+    function buildManifestObj() {
+      const name = document.getElementById("appName").value.trim() || "Mi App";
+      const shortName = document.getElementById("appShortName").value.trim() || name;
+      const theme = document.getElementById("appTheme").value || "#0b0d10";
+      const bg = document.getElementById("appBg").value || "#0b0d10";
+      const orientation = document.getElementById("appOrientation").value || "any";
+
+      const icons = state.iconDataUrl
+        ? [
+            { src: state.iconDataUrl, sizes: "192x192", type: state.iconMime, purpose: "any" },
+            { src: state.iconDataUrl, sizes: "512x512", type: state.iconMime, purpose: "any maskable" }
+          ]
+        : [];
+
+      return {
+        name,
+        short_name: shortName,
+        start_url: "./",
+        scope: "./",
+        display: "standalone",
+        orientation,
+        background_color: bg,
+        theme_color: theme,
+        icons
+      };
+    }
+
+    function buildServiceWorkerCode() {
+      return `const CACHE_NAME = "dnplus-custom-app-v1";
+self.addEventListener("install", (e) => {
+  self.skipWaiting();
+});
+self.addEventListener("activate", (e) => {
+  e.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+    )
+  );
+  self.clients.claim();
+});
+self.addEventListener("fetch", (e) => {
+  if (e.request.method !== "GET") return;
+  e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+});`;
+    }
+
+    function buildFullHtml() {
+      const name = document.getElementById("appName").value.trim() || "Mi App";
+      const shortName = document.getElementById("appShortName").value.trim() || name;
+      const theme = document.getElementById("appTheme").value || "#0b0d10";
+      const manifestJson = JSON.stringify(buildManifestObj());
+      const iconTags = state.iconDataUrl
+        ? `<link rel="icon" type="${state.iconMime}" href="${state.iconDataUrl}" />
+  <link rel="apple-touch-icon" href="${state.iconDataUrl}" />`
+        : "";
+
+      const assetsMap = {};
+      state.assets.forEach((a) => { assetsMap["assets/" + a.name] = a.dataUrl; });
+
+      return `<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="application-name" content="${name}" />
+  <meta name="apple-mobile-web-app-title" content="${shortName}" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="${theme}" />
+  <title>${name}</title>
+  ${iconTags}
+  <script>
+    (function() {
+      const manifest = ${manifestJson};
+      try {
+        const blob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
+        const link = document.createElement("link");
+        link.rel = "manifest";
+        link.href = URL.createObjectURL(blob);
+        document.head.appendChild(link);
+      } catch (_e) {}
+    })();
+    window.APP_ASSETS = ${JSON.stringify(assetsMap)};
+  <\/script>
+  <style>
+${state.files.css}
+  </style>
+</head>
+<body>
+${state.files.html}
+  <script>
+${state.files.js}
+  <\/script>
+</body>
+</html>`;
+    }
+
+    function downloadFile(filename, content, mime = "text/plain") {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function renderIcon() {
+      if (!state.iconDataUrl) {
+        iconBox.innerHTML = `<span class="text-[10px] font-bold text-slate-500">Sin ICON</span>`;
+        topIconPreview.innerHTML = `<span class="text-xs font-extrabold text-blue-300">APP</span>`;
+        iconInfo.textContent = "Formatos: PNG, JPG, WEBP o SVG. Se integra directo en Base64.";
+        return;
+      }
+      iconBox.innerHTML = `<img src="${state.iconDataUrl}" alt="ICON" class="w-full h-full object-cover" />`;
+      topIconPreview.innerHTML = `<img src="${state.iconDataUrl}" alt="ICON" class="w-full h-full object-cover" />`;
+      iconInfo.textContent = `Cargado: ${state.iconName} (${state.iconMime})`;
+    }
+
+    function renderAssets() {
+      assetsCount.textContent = String(state.assets.length);
+      if (!state.assets.length) {
+        assetsList.innerHTML = `<p class="text-[11px] text-slate-500 text-center py-2">No hay assets cargados todavía.</p>`;
+        return;
+      }
+      assetsList.innerHTML = "";
+      state.assets.forEach((asset, idx) => {
+        const row = document.createElement("div");
+        row.className = "flex items-center justify-between gap-2 p-2 rounded-xl bg-[#0b0d10] border border-white/10";
+        const isImg = asset.type.startsWith("image/");
+        row.innerHTML = `
+          <div class="flex items-center gap-2 min-w-0">
+            ${isImg
+              ? `<img src="${asset.dataUrl}" class="w-8 h-8 rounded-lg object-cover shrink-0" />`
+              : `<div class="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center text-[10px] font-bold text-slate-300 shrink-0">FILE</div>`}
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-white truncate">${asset.name}</div>
+              <div class="text-[10px] text-slate-400">assets/${asset.name} · ${formatSize(asset.size)}</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" data-copy="${idx}" class="px-2 py-1 rounded bg-white/10 text-[10px] font-bold text-cyan-300 cursor-pointer">Ruta</button>
+            <button type="button" data-del="${idx}" class="px-2 py-1 rounded bg-rose-500/20 text-[10px] font-bold text-rose-300 cursor-pointer">✕</button>
+          </div>
+        `;
+        assetsList.appendChild(row);
+      });
+
+      assetsList.querySelectorAll("[data-copy]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const item = state.assets[Number(btn.getAttribute("data-copy"))];
+          if (!item) return;
+          const ref = `window.APP_ASSETS["assets/${item.name}"]`;
+          try { await navigator.clipboard.writeText(ref); } catch (_e) {}
+          showToast("Ruta copiada");
+        });
+      });
+
+      assetsList.querySelectorAll("[data-del]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.assets.splice(Number(btn.getAttribute("data-del")), 1);
+          renderAssets();
+          showToast("Asset eliminado");
+        });
+      });
+    }
+
+    function switchTab(tab) {
+      state.files[state.activeTab] = codeEditor.value;
+      state.activeTab = tab;
+      codeEditor.value = state.files[tab] || "";
+      document.querySelectorAll(".tab-btn").forEach((b) => {
+        b.classList.toggle("active", b.getAttribute("data-tab") === tab);
+      });
+      const labels = { html: "index.html", css: "styles.css", js: "app.js" };
+      editorStatus.textContent = `Editando: ${labels[tab]}`;
+    }
+
+    // Eventos
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => switchTab(btn.getAttribute("data-tab")));
+    });
+
+    codeEditor.addEventListener("input", () => {
+      state.files[state.activeTab] = codeEditor.value;
+    });
+
+    document.getElementById("iconInput").addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        state.iconDataUrl = String(reader.result || "");
+        state.iconMime = file.type || "image/png";
+        state.iconName = file.name;
+        renderIcon();
+        showToast("ICON cargado");
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById("btnClearIcon").addEventListener("click", () => {
+      state.iconDataUrl = "";
+      state.iconName = "";
+      document.getElementById("iconInput").value = "";
+      renderIcon();
+      showToast("Icono quitado");
+    });
+
+    document.getElementById("assetsInput").addEventListener("change", (e) => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      let loaded = 0;
+      files.forEach((file) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          state.assets.push({
+            name: file.name,
+            size: file.size,
+            type: file.type || "application/octet-stream",
+            dataUrl: String(reader.result || "")
+          });
+          loaded++;
+          if (loaded === files.length) {
+            renderAssets();
+            showToast(`${files.length} asset(s) subidos`);
+          }
+        };
+        reader.readAsDataURL(file);
+      });
+      e.target.value = "";
+    });
+
+    document.getElementById("uploadCodeInput").addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const ext = file.name.split(".").pop().toLowerCase();
+        if (ext === "css") switchTab("css");
+        else if (ext === "js") switchTab("js");
+        else switchTab("html");
+        codeEditor.value = String(reader.result || "");
+        state.files[state.activeTab] = codeEditor.value;
+        showToast(`Cargado: ${file.name}`);
+      };
+      reader.readAsText(file);
+      e.target.value = "";
+    });
+
+    document.getElementById("btnCopyCode").addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(codeEditor.value); } catch (_e) {}
+      showToast("Código copiado");
+    });
+
+    document.getElementById("btnResetTemplate").addEventListener("click", () => {
+      state.files = { ...DEFAULT_FILES };
+      codeEditor.value = state.files[state.activeTab];
+      showToast("Plantilla restaurada");
+    });
+
+    document.getElementById("btnPreview").addEventListener("click", () => {
+      state.files[state.activeTab] = codeEditor.value;
+      previewFrame.srcdoc = buildFullHtml();
+      previewPanel.classList.remove("hidden");
+      previewPanel.scrollIntoView({ behavior: "smooth" });
+    });
+
+    document.getElementById("btnClosePreview").addEventListener("click", () => {
+      previewPanel.classList.add("hidden");
+      previewFrame.srcdoc = "";
+    });
+
+    document.getElementById("btnExportHtml").addEventListener("click", () => {
+      state.files[state.activeTab] = codeEditor.value;
+      const shortName = (document.getElementById("appShortName").value.trim() || "app")
+        .toLowerCase()
+        .replace(/[^a-z0-9_-]+/g, "_");
+      downloadFile(`${shortName}.html`, buildFullHtml(), "text/html");
+      showToast("HTML exportado");
+    });
+
+    document.getElementById("btnExportManifest").addEventListener("click", () => {
+      downloadFile("manifest.json", JSON.stringify(buildManifestObj(), null, 2), "application/json");
+      showToast("manifest.json exportado");
+    });
+
+    document.getElementById("btnExportSW").addEventListener("click", () => {
+      downloadFile("sw.js", buildServiceWorkerCode(), "application/javascript");
+      showToast("sw.js exportado");
+    });
+
+    // Inicio
+    codeEditor.value = state.files.html;
+    renderIcon();
+    renderAssets();
+  </script>
+</body>
+</html>
